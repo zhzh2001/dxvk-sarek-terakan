@@ -85,7 +85,8 @@ namespace dxvk {
     // Run an analysis pass over the SPIR-V code to gather some
     // info that we may need during pipeline compilation.
     SpirvCodeBuffer code = std::move(spirv);
-    uint32_t o1VarId = 0;
+    std::unordered_map<uint32_t, uint32_t> loc1Offsets;
+    std::unordered_map<uint32_t, uint32_t> idx0Offsets;
     
     for (auto ins : code) {
       if (ins.opCode() == spv::OpDecorate) {
@@ -93,13 +94,21 @@ namespace dxvk {
          || ins.arg(2) == spv::DecorationSpecId)
           m_idOffsets.push_back(ins.offset() + 3);
         
-        if (ins.arg(2) == spv::DecorationLocation && ins.arg(3) == 1) {
-          m_o1LocOffset = ins.offset() + 3;
-          o1VarId = ins.arg(1);
-        }
+        if (ins.arg(2) == spv::DecorationLocation && ins.arg(3) == 1)
+          loc1Offsets[ins.arg(1)] = ins.offset() + 3;
         
-        if (ins.arg(2) == spv::DecorationIndex && ins.arg(1) == o1VarId)
-          m_o1IdxOffset = ins.offset() + 3;
+        if (ins.arg(2) == spv::DecorationIndex && ins.arg(3) == 0)
+          idx0Offsets[ins.arg(1)] = ins.offset() + 3;
+      }
+
+      if (ins.opCode() == spv::OpVariable && ins.arg(3) == spv::StorageClassOutput) {
+        uint32_t varId = ins.arg(2);
+        auto locIt = loc1Offsets.find(varId);
+        auto idxIt = idx0Offsets.find(varId);
+        if (locIt != loc1Offsets.end() && idxIt != idx0Offsets.end()) {
+          m_o1LocOffset = locIt->second;
+          m_o1IdxOffset = idxIt->second;
+        }
       }
 
       if (ins.opCode() == spv::OpExecutionMode) {
