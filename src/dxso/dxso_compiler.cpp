@@ -3744,6 +3744,21 @@ void DxsoCompiler::emitControlFlowGenericLoop(
       return;
     }
 
+    // Gate clip plane computation and ClipDistance writes on the ClipPlanes spec constant
+    // so draws with D3DRS_CLIPPLANEENABLE == 0 dead-code-eliminate clip exports completely.
+    uint32_t clipPlanesSpec = m_module.specConst32(m_module.defIntType(32, 0), 0);
+    m_module.decorateSpecId(clipPlanesSpec, getSpecId(D3D9SpecConstantId::ClipPlanes));
+    m_module.setDebugName(clipPlanesSpec, "clip_planes_enabled");
+
+    uint32_t anyClip = m_module.opINotEqual(
+      m_module.defBoolType(), clipPlanesSpec, m_module.constu32(0));
+    uint32_t doClipLabel   = m_module.allocateId();
+    uint32_t skipClipLabel = m_module.allocateId();
+
+    m_module.opSelectionMerge(skipClipLabel, spv::SelectionControlMaskNone);
+    m_module.opBranchConditional(anyClip, doClipLabel, skipClipLabel);
+    m_module.opLabel(doClipLabel);
+
     // Compute clip distances
     DxsoRegisterValue position;
     position.type = { DxsoScalarType::Float32, 4 };
@@ -3767,6 +3782,9 @@ void DxsoCompiler::emitControlFlowGenericLoop(
         m_module.defPointerType(floatType, spv::StorageClassOutput),
         clipDistArray, 1, &blockMembers[1]), dist.id);
     }
+
+    m_module.opBranch(skipClipLabel);
+    m_module.opLabel(skipClipLabel);
   }
 
 

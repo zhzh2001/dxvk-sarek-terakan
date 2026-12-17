@@ -5499,11 +5499,22 @@ namespace dxvk {
   void D3D9DeviceEx::UpdateClipPlanes() {
     m_flags.clr(D3D9DeviceFlag::DirtyClipPlanes);
 
+    const uint32_t clipMask = m_state.renderStates[D3DRS_CLIPPLANEENABLE] & ((1u << caps::MaxClipPlanes) - 1u);
+    const uint32_t clipEnabled = clipMask != 0u ? 1u : 0u;
+
+    if (clipEnabled == 0u) {
+      EmitCs([] (DxvkContext* ctx) {
+        ctx->setSpecConstant(VK_PIPELINE_BIND_POINT_GRAPHICS,
+          D3D9SpecConstantId::ClipPlanes, 0u);
+      });
+      return;
+    }
+
     auto slice = m_vsClipPlanes->allocSlice();
     auto dst = reinterpret_cast<D3D9ClipPlane*>(slice.mapPtr);
 
     for (uint32_t i = 0; i < caps::MaxClipPlanes; i++) {
-      dst[i] = (m_state.renderStates[D3DRS_CLIPPLANEENABLE] & (1 << i))
+      dst[i] = (clipMask & (1u << i))
         ? m_state.clipPlanes[i]
         : D3D9ClipPlane();
     }
@@ -5512,6 +5523,8 @@ namespace dxvk {
       cBuffer = m_vsClipPlanes,
       cSlice  = slice
     ] (DxvkContext* ctx) {
+      ctx->setSpecConstant(VK_PIPELINE_BIND_POINT_GRAPHICS,
+        D3D9SpecConstantId::ClipPlanes, 1u);
       ctx->invalidateBuffer(cBuffer, cSlice);
     });
   }

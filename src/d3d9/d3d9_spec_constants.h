@@ -19,6 +19,7 @@ namespace dxvk {
     Fetch4            = 9,
 
     SamplerDepthMode  = 10,
+    ClipPlanes        = 11,
   };
 
 }
