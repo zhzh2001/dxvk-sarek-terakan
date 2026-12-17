@@ -30,6 +30,7 @@ dxvk_shaders = files([
   'shaders/dxvk_fullscreen_geom.geom',
   'shaders/dxvk_fullscreen_vert.vert',
   'shaders/dxvk_fullscreen_layer_vert.vert',
+  'shaders/dxvk_fullscreen_nolayer_vert.vert',
 
   'shaders/dxvk_pack_d24s8.comp',
   'shaders/dxvk_pack_d32s8.comp',

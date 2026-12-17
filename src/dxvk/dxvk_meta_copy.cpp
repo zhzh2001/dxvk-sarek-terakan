@@ -4,6 +4,7 @@
 #include <dxvk_fullscreen_geom.h>
 #include <dxvk_fullscreen_vert.h>
 #include <dxvk_fullscreen_layer_vert.h>
+#include <dxvk_fullscreen_nolayer_vert.h>
 
 #include <dxvk_copy_buffer_image.h>
 #include <dxvk_copy_color_1d.h>
@@ -165,9 +166,11 @@ namespace dxvk {
       createShaderModule(dxvk_copy_depth_ms) } {
     if (device->extensions().extShaderViewportIndexLayer) {
       m_shaderVert = createShaderModule(dxvk_fullscreen_layer_vert);
-    } else {
+    } else if (device->features().core.features.geometryShader) {
       m_shaderVert = createShaderModule(dxvk_fullscreen_vert);
       m_shaderGeom = createShaderModule(dxvk_fullscreen_geom);
+    } else {
+      m_shaderVert = createShaderModule(dxvk_fullscreen_nolayer_vert);
     }
     
     if (device->extensions().extShaderStencilExport) {
