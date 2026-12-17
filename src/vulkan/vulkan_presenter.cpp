@@ -410,6 +410,12 @@ namespace dxvk::vk {
   VkExtent2D Presenter::pickImageExtent(
     const VkSurfaceCapabilitiesKHR& caps,
           VkExtent2D                desired) {
+    if ((caps.currentExtent.width  != std::numeric_limits<uint32_t>::max() && caps.currentExtent.width  > 16384)
+     || (caps.currentExtent.height != std::numeric_limits<uint32_t>::max() && caps.currentExtent.height > 16384)) {
+      VkExtent2D fallback = { desired.width ? desired.width : 1280u, desired.height ? desired.height : 720u };
+      return fallback;
+    }
+
     if (caps.currentExtent.width != std::numeric_limits<uint32_t>::max())
       return caps.currentExtent;
 
