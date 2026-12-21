@@ -451,7 +451,8 @@ namespace dxvk {
     bool useMemoryPriority = (flags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
                           && (m_device->features().extMemoryPriority.memoryPriority);
 
-    if (type->heap->budget && type->heap->stats.memoryAllocated + size > type->heap->budget)
+    if (type->heap->budget && type->heap->stats.memoryAllocated + size > type->heap->budget
+     && !hints.test(DxvkMemoryFlag::GpuWritable))
       return DxvkDeviceMemory();
 
     float priority = 0.0f;
