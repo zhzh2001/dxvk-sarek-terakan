@@ -572,6 +572,12 @@ namespace dxvk {
     while (chunkSize * 15 > heap.size)
       chunkSize >>= 1;
 
+    // When VRAM is full, the kernel moves whole allocations between VRAM
+    // and system memory. On small cards, use small chunks, so that a
+    // resource in use does not keep unused ones in VRAM.
+    if ((type.propertyFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT) && heap.size <= (1024ull << 20))
+      chunkSize = std::min<VkDeviceSize>(chunkSize, 4ull << 20);
+
     return chunkSize;
   }
 

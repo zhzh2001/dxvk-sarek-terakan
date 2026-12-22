@@ -108,7 +108,10 @@ namespace dxvk {
 
     DxvkMemoryFlags hints(DxvkMemoryFlag::GpuReadable);
 
-    if (isGpuWritable)
+    // Keep device-local buffers out of the soft VRAM limit too. The GPU
+    // reads vertex and index data for each draw. A buffer that does not
+    // fit under the limit stays in system memory until the game frees it.
+    if (isGpuWritable || (m_memFlags & VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT))
       hints.set(DxvkMemoryFlag::GpuWritable);
 
     // Staging buffers that can't even be used as a transfer destinations
