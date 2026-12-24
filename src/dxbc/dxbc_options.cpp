@@ -1,3 +1,5 @@
+#include <cstring>
+
 #include "../d3d11/d3d11_options.h"
 
 #include "dxbc_options.h"
@@ -79,6 +81,12 @@ namespace dxvk {
     if (!devInfo.khrShaderFloatControls.shaderSignedZeroInfNanPreserveFloat32
      || adapter->matchesDriver(DxvkGpuVendor::Amd, VK_DRIVER_ID_MESA_RADV_KHR, 0, VK_MAKE_VERSION(20, 3, 0)))
       enableRtOutputNanFixup = true;
+
+    // Terakan uses the driver ID of RADV with its own version numbers, so it
+    // looks like an old RADV version. TeraScale does not have the problem
+    // with NaN outputs, and the check costs two ALU instruction groups.
+    if (!std::strcmp(devInfo.khrDeviceDriverProperties.driverName, "Terakan"))
+      enableRtOutputNanFixup = options.enableRtOutputNanFixup;
   }
 
 }
