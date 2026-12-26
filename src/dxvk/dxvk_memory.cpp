@@ -199,6 +199,12 @@ namespace dxvk {
     m_devProps        (device->adapter()->deviceProperties()),
     m_memProps        (device->adapter()->memoryProperties()) {
     VkDeviceSize maxBudget = m_device->config().maxMemoryBudget;
+    VkDeviceSize largestVramHeap = 0;
+
+    for (uint32_t i = 0; i < m_memProps.memoryHeapCount; i++) {
+      if (m_memProps.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
+        largestVramHeap = std::max(largestVramHeap, m_memProps.memoryHeaps[i].size);
+    }
 
     for (uint32_t i = 0; i < m_memProps.memoryHeapCount; i++) {
       m_memHeaps[i].properties = m_memProps.memoryHeaps[i];
@@ -220,6 +226,14 @@ namespace dxvk {
        && !m_device->isUnifiedMemoryArchitecture()
        && m_device->properties().core.properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU
        && m_memProps.memoryHeaps[i].size > (1024ull << 20))
+        m_memHeaps[i].budget = (8 * m_memProps.memoryHeaps[i].size) / 10;
+
+      /* Always limit a separate heap for the part of VRAM that the CPU can
+       * reach. If the mapped buffers do not fit there, each CPU write to one
+       * of them makes the kernel move it into that part and another one out. */
+      if ((m_memProps.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
+       && !m_device->isUnifiedMemoryArchitecture()
+       && m_memProps.memoryHeaps[i].size < largestVramHeap)
         m_memHeaps[i].budget = (8 * m_memProps.memoryHeaps[i].size) / 10;
 
       if (maxBudget && (!m_memHeaps[i].budget || m_memHeaps[i].budget > maxBudget))
